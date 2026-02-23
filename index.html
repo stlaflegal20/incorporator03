@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STLAF - CORPORATE PORTAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --dark-slate: #1A2634; --gold: #CCAA49; --deep-blue: #123765; --cream-bg: #FFFDF0; }
+        body { font-family: 'Source Serif Pro', serif; margin: 0; background-color: var(--cream-bg); color: var(--dark-slate); height: 100vh; display: flex; overflow: hidden; }
+
+        #auth-overlay { position: fixed; inset: 0; background: var(--dark-slate); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .auth-container { background: white; padding: 40px; border-radius: 8px; width: 400px; border-top: 10px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #ddd; }
+        .auth-tab { flex: 1; padding: 10px; cursor: pointer; text-align: center; font-weight: bold; color: #777; }
+        .auth-tab.active { color: var(--deep-blue); border-bottom: 3px solid var(--gold); }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        
+        nav { width: 260px; background: var(--dark-slate); padding: 25px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+        nav button { background: rgba(204, 170, 73, 0.1); color: var(--gold); border: 1px solid var(--gold); padding: 12px; text-align: left; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 0.9rem; }
+        nav button.active-nav { background: var(--gold); color: var(--dark-slate); font-weight: bold; }
+        
+        .main-view { flex-grow: 1; overflow-y: auto; padding: 40px; }
+        .page-content { display: none; }
+        .page-content.show { display: block; }
+        
+        .card { background: #fff; padding: 30px; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-left: 6px solid var(--gold); margin-bottom: 25px; }
+        label { display: block; margin-top: 15px; font-weight: 700; color: var(--deep-blue); font-size: 0.85rem; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; margin-top: 5px; box-sizing: border-box; }
+
+        .purpose-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .purpose-item input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; cursor: pointer; }
+        .purpose-text { font-size: 0.95rem; line-height: 1.4; text-align: justify; }
+
+        #legal-wrapper { background: #525659; padding: 40px 0; display: flex; justify-content: center; }
+        #legal-canvas { 
+            font-family: 'Times New Roman', Times, serif; font-size: 12pt; background: white; 
+            width: 8.5in; min-height: 13in; padding: 1in; 
+            box-sizing: border-box; color: black; text-align: justify; line-height: 1.4;
+            box-shadow: 0 0 20px rgba(0,0,0,0.4);
+        }
+
+        .btn-action { background: var(--deep-blue); color: white; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-delete { background: #c0392b; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        td, th { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 0.9rem; }
+        th { background: var(--dark-slate); color: var(--gold); }
+    </style>
+</head>
+<body>
+
+<div id="auth-overlay">
+    <div class="auth-container">
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchAuth('login')">Login</div>
+            <div class="auth-tab" onclick="switchAuth('signup')">Sign Up</div>
+        </div>
+        <div id="login-form" class="auth-form active">
+            <h3 style="color:var(--deep-blue);">Officer Login</h3>
+            <input type="text" id="log-user" placeholder="Username">
+            <input type="password" id="log-pass" placeholder="Password">
+            <button class="btn-action" style="width:100%; margin-top:20px;" onclick="handleAuth('login')">Enter Portal</button>
+        </div>
+        <div id="signup-form" class="auth-form">
+            <h3 style="color:var(--deep-blue);">Create Account</h3>
+            <input type="text" id="reg-user" placeholder="Choose Username">
+            <input type="password" id="reg-pass" placeholder="Create Password">
+            <button class="btn-action" style="width:100%; margin-top:20px;" onclick="handleAuth('signup')">Register Officer</button>
+        </div>
+    </div>
+</div>
+
+<nav id="app-nav" style="display:none;">
+    <div style="text-align:center; padding:10px 0 20px; color:var(--gold); font-size:1.8rem; font-weight:bold;">STLAF</div>
+    <button onclick="openPage('home', this)" class="active-nav">Dashboard</button>
+    <button onclick="openPage('projects', this)">My Projects</button>
+    <button onclick="openPage('info', this)">Client Info</button>
+    <button id="editor-nav-btn" onclick="openPage('editor-tab', this)" style="display:none; border:1px dashed white;">Project Editor</button>
+    <button onclick="openPage('summary', this)">Client Summary</button>
+    <button onclick="openPage('legal', this)">Legal Editor</button>
+    <button onclick="openPage('tax', this)">Tax Calculator</button>
+    <button onclick="location.reload()" style="background:#c0392b; color:white; margin-top:auto;">Logout</button>
+</nav>
+
+<div class="main-view" id="app-body" style="display:none;">
+    <div id="home" class="page-content show">
+        <div class="card" style="text-align:center;">
+            <h1 style="font-size:3.5rem; margin:0;">STLAF</h1>
+            <h2 id="welcome-msg" style="color:var(--gold);">Welcome, Officer</h2>
+        </div>
+    </div>
+
+    <div id="projects" class="page-content">
+        <div class="card">
+            <h3>Stored Corporate Projects</h3>
+            <div id="project-list"></div>
+        </div>
+    </div>
+
+    <div id="info" class="page-content">
+        <div id="new-client-root"></div>
+    </div>
+
+    <div id="editor-tab" class="page-content">
+        <div class="card" style="border: 2px solid var(--gold);">
+            <h2 style="margin:0; color:var(--deep-blue);">Project Editor</h2>
+            <p>Editing stored data for: <b id="editing-label"></b></p>
+            <div id="editor-root"></div>
+            <button class="btn-action" style="background:#27ae60; width:100%; padding:15px;" onclick="saveEditorChanges()">UPDATE & SAVE CHANGES</button>
+        </div>
+    </div>
+
+    <div id="summary" class="page-content">
+        <div class="card" id="sum-area"><h2 style="text-align:center;">OFFICIAL CLIENT SUMMARY</h2><div id="sum-content"></div></div>
+    </div>
+
+    <div id="legal" class="page-content">
+        <div style="text-align:center; margin-bottom:20px;"><button class="btn-action" onclick="downloadLegalPDF()">DOWNLOAD PDF (LEGAL SIZE)</button></div>
+        <div id="legal-wrapper">
+            <div id="legal-canvas" contenteditable="true">
+                REPUBLIC OF THE PHILIPPINES)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;QUEZON CITY) S.S.<br><br><br>
+                <center><b>SECRETARY’S CERTIFICATE</b></center><br><br>
+                I, <b><span class="fill-sec-name">________________</span></b>, of legal age, Filipino citizen, with office address at <b><span class="fill-sec-addr">________________</span></b>, under oath, do hereby depose and state:<br><br>
+                1. That I am the duly elected Corporate Secretary of <b><span class="fill-corp-name">________________</span></b>., a corporation duly organized and existing under the laws of the Philippines, with principal office address at <b><span class="fill-corp-addr">________________</span></b>;<br><br>
+                2. That as Corporate Secretary, I am the custodian of the corporate records of the Corporation including minutes of the meetings of its stockholders and Board of Directors;<br><br>
+                3. That during the Special Meeting of the Board of Directors held on June 9, 2025, at which meeting a valid quorum was present and acting throughout, the following resolutions were unanimously approved:<br><br>
+                “RESOLVED, AS IT IS HEREBY RESOLVED, that the Corporation shall proceed, as required by law, with its registration with BIR through the appropriate Revenue District Office (RDO) having jurisdiction over its place of business, in compliance with all applicable tax laws, rules, and regulations, including the securing of its BIR Certificate of Registration (COR), Authority to Print (ATP) official receipts and invoices, and the registration of its books of accounts;<br><br>
+                RESOLVED FURTHER, that the Corporation authorizes <b>SADSAD TAMESIS LEGAL AND ACCOUNTANCY FIRM</b> and its authorized representatives, namely Chris C. Tamesis, Simoun Terrence Elias, Cheska Nicole Santiago, Kyzyl Kate Mendoza, Myravie Vibal, John Emmanuel Arellano, Leila Iah Capua, Lilean Therese Villanueva, Alvin Pantaleon, Michael Marquez and Amiel John Bagtas, to act on behalf of the Corporation in processing all necessary registrations, permits, and requirements, including but not limited to other licenses, registrations, or government clearances that may be required for the lawful operation of the Corporation;<br><br>
+                RESOLVED FINALLY, that the foregoing authorities shall remain in full force and effect and binding on the Corporation until modified in writing or revoked by a subsequent board resolution.”<br><br>
+                4. The above resolution has not been amended or revoked and can be relied upon until a subsequent resolution of the Board of Directors amending, modifying, or revoking the said resolution has been served upon the parties concerned.<br><br>
+                IN WITNESS WHEREOF, I have hereunto affixed my signature this _____ day of _________, 2026, in ________________, Metro Manila, Republic of the Philippines.<br><br><br><br>
+                <div style="text-align: right;">
+                    ________________________________<br>
+                    <b><span class="fill-sec-name">________________</span></b><br>
+                    Corporate Secretary&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                </div><br><br><br>
+                SUBSCRIBED AND SWORN to before me this ___ day of _______ 2026 in _____________, affiant exhibiting to me his competent proof of identity ________________.<br><br><br>
+                <b>NOTARY PUBLIC</b><br>
+                Doc. No.: ___;<br>
+                Page No.: ___;<br>
+                Book No.: ___;<br>
+                Series of 2026
+            </div>
+        </div>
+    </div>
+
+    <div id="tax" class="page-content">
+        <div class="card">
+            <h3>Fee Assessment / Tax Calculator</h3>
+            <div id="tax-math"></div>
+        </div>
+    </div>
+</div>
+
+<template id="form-tpl">
+    <div class="card" oninput="syncOutput()">
+        <h3>Classification</h3>
+        <label>Nationality</label><select class="f-nat"><option>Domestic Corporation</option><option>Foreign Corporation</option></select>
+        <label>Type</label><select class="f-mtype" onchange="syncSubs(this)"><option value="Stock">Stock</option><option value="Non-stock">Non-stock</option></select>
+        <label>Subtype</label><select class="f-stype"></select>
+    </div>
+    <div class="card" oninput="syncOutput()">
+        <h3>Identity & Purposes</h3>
+        <label>Corporation Name</label><input type="text" class="f-cname">
+        <label>Principal Address</label><textarea class="f-caddr" rows="2"></textarea>
+        <label>Primary Purpose</label><textarea class="f-ppurp" rows="3"></textarea>
+        <label>Secondary Purposes</label>
+        <div class="sec-purp-container"></div>
+    </div>
+    <div class="card" oninput="syncOutput()">
+        <h3>Capitalization</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px;">
+            <div><label>Authorized (ACS)</label><input type="text" class="f-acs" oninput="format(this)"></div>
+            <div><label>Subscribed</label><input type="text" class="f-sub" oninput="format(this)"></div>
+            <div><label>Paid-up</label><input type="text" class="f-paid" oninput="format(this)"></div>
+        </div>
+    </div>
+    <div class="inc-container" oninput="syncOutput()"></div>
+    <button class="btn-action" style="margin-bottom:20px;" onclick="addIncRow(this.previousElementSibling)">+ Add Incorporator</button>
+</template>
+
+<template id="inc-tpl">
+    <div class="card inc-box" style="border-left-color: var(--deep-blue);">
+        <div style="float:right;"><button class="btn-delete" onclick="this.closest('.inc-box').remove(); syncOutput();">Remove</button></div>
+        <h3>Incorporator Details</h3>
+        <label>Full Name</label><input type="text" class="inc-name">
+        <label>Position</label>
+        <select class="inc-pos">
+            <option value="President">President</option>
+            <option value="Treasurer">Treasurer</option>
+            <option value="Corporate Secretary">Corporate Secretary</option>
+            <option value="Incorporator" selected>Incorporator</option>
+        </select>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+            <div><label>TIN</label><input type="text" class="inc-tin"></div>
+            <div><label>Shares</label><input type="text" class="inc-shares" oninput="format(this)"></div>
+        </div>
+        <label>Residential Address</label><input type="text" class="inc-addr">
+    </div>
+</template>
+
+<script>
+    let currentUser = "";
+    let editingIdx = null;
+    const secPurposes = [
+        "To purchase, acquire, own, lease, and sell property of every kind to the conduct of its corporate business",
+        "To raise capital or borrow money to meet the financial requirements of its business.",
+        "To invest in other companies and enter into joint venture agreements for the advancements of its interest and to carry out its primary purpose.",
+        "To establish and operate branch offices or agencies to carry out its operations and business without restrictions as to place and amount.",
+        "To import, export, purchase, offer, sell, barter, exchange or otherwise acquire, dispose of, and deal in any kind of goods or merchandise for the purpose of increasing its value or utility.",
+        "To purchase or otherwise acquire, sell, dispose of or mortgage, any kind of property, tax liens and transfers of tax liens on real estate.",
+        "To purchase or develop all or any of the business of a similar nature to this corporation.",
+        "To act as an agent or broker for and enter into any lawful arrangements.",
+        "To make any guaranty as may be permitted to be done by a corporation organized under the Law of the Philippines.",
+        "To enter into any lawful arrangement deemed necessary to the carrying out any of the purposes of this Corporation.",
+        "To do and perform all acts or the exercise of any or all of the powers of a corporation for the benefit of this corporation and its stockholders."
+    ];
+
+    function switchAuth(t) {
+        document.querySelectorAll('.auth-tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.auth-form').forEach(x => x.classList.remove('active'));
+        event.target.classList.add('active');
+        document.getElementById(t + '-form').classList.add('active');
+    }
+
+    function handleAuth(type) {
+        const u = document.getElementById(type === 'login' ? 'log-user' : 'reg-user').value;
+        const p = document.getElementById(type === 'login' ? 'log-pass' : 'reg-pass').value;
+        if (!u || !p) return alert("Fill all fields");
+        if (type === 'signup') {
+            localStorage.setItem('stlaf_user_' + u, p);
+            alert("Officer Registered!"); switchAuth('login');
+        } else {
+            if (localStorage.getItem('stlaf_user_' + u) === p) {
+                currentUser = u;
+                document.getElementById('auth-overlay').style.display = 'none';
+                document.getElementById('app-nav').style.display = 'flex';
+                document.getElementById('app-body').style.display = 'block';
+                document.getElementById('welcome-msg').innerText = "Welcome, Officer " + u;
+                buildForm('new-client-root', true);
+                loadProjects();
+            } else { alert("Invalid Credentials"); }
+        }
+    }
+
+    function format(i) {
+        let v = i.value.replace(/[^0-9]/g, '');
+        if(v) i.value = Number(v).toLocaleString();
+    }
+
+    function buildForm(targetId, isNew = false) {
+        const root = document.getElementById(targetId);
+        root.innerHTML = document.getElementById('form-tpl').innerHTML;
+        const pCont = root.querySelector('.sec-purp-container');
+        secPurposes.forEach((p, i) => {
+            pCont.innerHTML += `<div class="purpose-item"><input type="checkbox" class="sec-chk" onchange="syncOutput()"> <span class="purpose-text">${i+1}. ${p}</span></div>`;
+        });
+        syncSubs(root.querySelector('.f-mtype'));
+        if(isNew) {
+            addIncRow(root.querySelector('.inc-container'));
+            root.innerHTML += `<button class="btn-action" style="background:#27ae60; width:100%" onclick="saveProject()">STORE AS NEW PROJECT</button>`;
+        }
+    }
+
+    function addIncRow(container, data = null) {
+        const row = document.getElementById('inc-tpl').content.cloneNode(true);
+        if(data) {
+            row.querySelector('.inc-name').value = data.name;
+            row.querySelector('.inc-pos').value = data.pos;
+            row.querySelector('.inc-tin').value = data.tin;
+            row.querySelector('.inc-shares').value = data.shares;
+            row.querySelector('.inc-addr').value = data.addr;
+        }
+        container.appendChild(row);
+        syncOutput();
+    }
+
+    function syncSubs(el) {
+        const target = el.closest('.card').querySelector('.f-stype');
+        target.innerHTML = el.value === "Stock" ? 
+            "<option>Less than 5 incorporators</option><option>5 or more</option><option>One-Person Corporation</option>" : 
+            "<option>Less than 5 incorporators</option><option>5 or more</option>";
+    }
+
+    function scrapeData(rootId) {
+        const root = document.getElementById(rootId);
+        if(!root) return null;
+        const incs = [];
+        root.querySelectorAll('.inc-box').forEach(b => {
+            incs.push({
+                name: b.querySelector('.inc-name').value,
+                pos: b.querySelector('.inc-pos').value,
+                tin: b.querySelector('.inc-tin').value,
+                shares: b.querySelector('.inc-shares').value,
+                addr: b.querySelector('.inc-addr').value
+            });
+        });
+        const chks = [];
+        root.querySelectorAll('.sec-chk').forEach((c, i) => { if(c.checked) chks.push(i); });
+        return {
+            nat: root.querySelector('.f-nat').value, mType: root.querySelector('.f-mtype').value, sType: root.querySelector('.f-stype').value,
+            cName: root.querySelector('.f-cname').value, cAddr: root.querySelector('.f-caddr').value, pPurp: root.querySelector('.f-ppurp').value,
+            secIds: chks, acs: root.querySelector('.f-acs').value, sub: root.querySelector('.f-sub').value, paid: root.querySelector('.f-paid').value,
+            incs: incs
+        };
+    }
+
+    function saveProject() {
+        const d = scrapeData('new-client-root');
+        if(!d.cName) return alert("Corporation Name required");
+        let projs = JSON.parse(localStorage.getItem('stlaf_data_' + currentUser)) || [];
+        projs.push(d);
+        localStorage.setItem('stlaf_data_' + currentUser, JSON.stringify(projs));
+        alert("Project Stored."); loadProjects(); location.reload();
+    }
+
+    function loadProjects() {
+        const list = document.getElementById('project-list');
+        let projs = JSON.parse(localStorage.getItem('stlaf_data_' + currentUser)) || [];
+        list.innerHTML = projs.map((p, i) => `
+            <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                <b>${p.cName}</b>
+                <div>
+                    <button class="btn-action" onclick="openEditor(${i})">EDIT</button>
+                    <button class="btn-delete" onclick="deleteProj(${i})">DELETE</button>
+                </div>
+            </div>`).join('');
+    }
+
+    function openEditor(idx) {
+        editingIdx = idx;
+        let p = (JSON.parse(localStorage.getItem('stlaf_data_' + currentUser)))[idx];
+        buildForm('editor-root');
+        const root = document.getElementById('editor-root');
+        root.querySelector('.f-nat').value = p.nat;
+        root.querySelector('.f-mtype').value = p.mType;
+        syncSubs(root.querySelector('.f-mtype'));
+        root.querySelector('.f-stype').value = p.sType;
+        root.querySelector('.f-cname').value = p.cName;
+        root.querySelector('.f-caddr').value = p.cAddr;
+        root.querySelector('.f-ppurp').value = p.pPurp;
+        root.querySelector('.f-acs').value = p.acs;
+        root.querySelector('.f-sub').value = p.sub;
+        root.querySelector('.f-paid').value = p.paid;
+        root.querySelectorAll('.sec-chk').forEach((c, i) => { if(p.secIds.includes(i)) c.checked = true; });
+        const wrap = root.querySelector('.inc-container');
+        wrap.innerHTML = "";
+        p.incs.forEach(inc => addIncRow(wrap, inc));
+        document.getElementById('editing-label').innerText = p.cName;
+        document.getElementById('editor-nav-btn').style.display = "block";
+        openPage('editor-tab', document.getElementById('editor-nav-btn'));
+    }
+
+    function saveEditorChanges() {
+        const d = scrapeData('editor-root');
+        let projs = JSON.parse(localStorage.getItem('stlaf_data_' + currentUser));
+        projs[editingIdx] = d;
+        localStorage.setItem('stlaf_data_' + currentUser, JSON.stringify(projs));
+        alert("Updates Saved."); loadProjects();
+        openPage('projects', document.querySelector('nav button:nth-child(2)'));
+    }
+
+    function deleteProj(i) { if(confirm("Confirm deletion?")) { let p = JSON.parse(localStorage.getItem('stlaf_data_' + currentUser)); p.splice(i, 1); localStorage.setItem('stlaf_data_' + currentUser, JSON.stringify(p)); loadProjects(); } }
+
+    function openPage(id, btn) {
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('show'));
+        document.getElementById(id).classList.add('show');
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-nav'));
+        if(btn) btn.classList.add('active-nav');
+        syncOutput();
+    }
+
+    function syncOutput() {
+        const rootId = document.getElementById('editor-tab').classList.contains('show') ? 'editor-root' : 'new-client-root';
+        const d = scrapeData(rootId);
+        if(!d) return;
+
+        // SUMMARY PREVIEW
+        let incTable = d.incs.map(i => `<tr><td>${i.name}</td><td>${i.pos}</td><td>${i.tin}</td><td>${i.addr}</td><td>${i.shares}</td></tr>`).join('');
+        document.getElementById('sum-content').innerHTML = `
+            <h3>${d.cName || '[CORPORATION NAME]'}</h3>
+            <p><b>Address:</b> ${d.cAddr || '---'}</p>
+            <p><b>Capital:</b> ACS ₱${d.acs || '0'} | Subscribed ₱${d.sub || '0'} | Paid-up ₱${d.paid || '0'}</p>
+            <table><tr><th>Name</th><th>Role</th><th>TIN</th><th>Address</th><th>Shares</th></tr>${incTable || '<tr><td colspan="5" style="text-align:center;">No incorporators added</td></tr>'}</table>
+        `;
+
+        // LEGAL PREVIEW
+        document.querySelectorAll('.fill-corp-name').forEach(e => e.innerText = d.cName || "________________");
+        document.querySelectorAll('.fill-corp-addr').forEach(e => e.innerText = d.cAddr || "________________");
+        let sec = d.incs.find(i => i.pos === "Corporate Secretary");
+        document.querySelectorAll('.fill-sec-name').forEach(e => e.innerText = sec ? sec.name : "________________");
+        document.querySelectorAll('.fill-sec-addr').forEach(e => e.innerText = sec ? sec.addr : "________________");
+
+        // TAX CALCULATOR PREVIEW
+        const subVal = parseFloat(d.sub.replace(/,/g,'')) || 0;
+        const acsVal = parseFloat(d.acs.replace(/,/g,'')) || 0;
+        const bir = subVal * 0.0075;
+        const secF = Math.max(2000, acsVal * 0.002);
+        const lgu = 5000;
+        const stlaf = 20000;
+        
+        document.getElementById('tax-math').innerHTML = `
+            <div class="card" style="border-left-color: var(--deep-blue);">
+                <h4>Capitalization Details</h4>
+                <p><b>ACS:</b> ₱${d.acs || '0'}</p>
+                <p><b>Subscribed:</b> ₱${d.sub || '0'}</p>
+                <p><b>Paid-up:</b> ₱${d.paid || '0'}</p>
+            </div>
+            <table>
+                <tr><th>Description</th><th>Subject Fees</th></tr>
+                <tr><td>BIR Documentary Stamp Tax (0.75% of Subscribed)</td><td>₱${bir.toLocaleString()}</td></tr>
+                <tr><td>SEC Registration Fee (0.2% of ACS)</td><td>₱${secF.toLocaleString()}</td></tr>
+                <tr><td>LGU Permits & Clearances</td><td>₱${lgu.toLocaleString()}</td></tr>
+                <tr><td><b>STLAF SERVICE FEE</b></td><td><b>₱${stlaf.toLocaleString()}</b></td></tr>
+                <tr style="background:#f9f9f9;"><td><b>TOTAL ESTIMATED COST</b></td><td><b>₱${(bir + secF + lgu + stlaf).toLocaleString()}</b></td></tr>
+            </table>
+        `;
+    }
+
+    function downloadLegalPDF() {
+        const element = document.getElementById('legal-canvas');
+        html2pdf().set({ margin: 0, filename: 'SecCert_Legal.pdf', jsPDF: { unit: 'in', format: 'legal', orientation: 'portrait' } }).from(element).save();
+    }
+</script>
+</body>
+</html>
